@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5-Subject Mock Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #111827);
+      color: #e5e7eb;
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 1200px;
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    h1 { font-size: 2rem; margin-bottom: 8px; }
+    p { color: #94a3b8; margin-bottom: 18px; }
+    .form, .stats, .charts {
+      display: grid;
+      gap: 14px;
+    }
+    .form {
+      grid-template-columns: repeat(6, 1fr);
+      margin-bottom: 18px;
+    }
+    .stats {
+      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 18px;
+    }
+    .charts {
+      grid-template-columns: 1.4fr 1fr;
+      margin-top: 18px;
+    }
+    .panel, .card, canvas, table {
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 16px;
+    }
+    .panel { padding: 16px; }
+    .card {
+      padding: 16px;
+      text-align: center;
+    }
+    .card span {
+      display: block;
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+    .card strong {
+      display: block;
+      font-size: 1.5rem;
+      margin-top: 6px;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #e5e7eb;
+      font-size: 1rem;
+      outline: none;
+    }
+    button {
+      border: none;
+      cursor: pointer;
+      background: #2563eb;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+    button:hover { background: #1d4ed8; }
+    .secondary { background: #334155; }
+    .secondary:hover { background: #475569; }
+    .danger { background: #dc2626; }
+    .danger:hover { background: #b91c1c; }
+    .table-wrap {
+      margin-top: 18px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+    }
+    th, td {
+      border-bottom: 1px solid #1f2937;
+      padding: 12px;
+      text-align: left;
+    }
+    th {
+      background: #111827;
+      color: #cbd5e1;
+    }
+    tr:hover { background: #101826; }
+    .pass { color: #22c55e; font-weight: bold; }
+    .fail { color: #ef4444; font-weight: bold; }
+    .remark {
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      margin-top: 6px;
+    }
+    canvas {
+      width: 100% !important;
+      max-height: 380px;
+      padding: 12px;
+    }
+    @media (max-width: 1000px) {
+      .form { grid-template-columns: 1fr 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .charts { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .form, .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>5-Subject Mock Dashboard</h1>
+    <p>Enter marks for 5 subjects. The page reacts instantly with percentage, total, pass/fail, and graphs.</p>
+
+    <div class="panel">
+      <div class="form">
+        <input id="name" placeholder="Student Name" />
+        <input id="s1" type="number" min="0" max="100" placeholder="Subject 1" />
+        <input id="s2" type="number" min="0" max="100" placeholder="Subject 2" />
+        <input id="s3" type="number" min="0" max="100" placeholder="Subject 3" />
+        <input id="s4" type="number" min="0" max="100" placeholder="Subject 4" />
+        <input id="s5" type="number" min="0" max="100" placeholder="Subject 5" />
+      </div>
+      <div class="form">
+        <button onclick="calculate()">Calculate Result</button>
+        <button class="secondary" onclick="fillExample()">Fill Example</button>
+        <button class="danger" onclick="resetAll()">Reset</button>
+        <div></div><div></div><div></div>
+      </div>
+      <div class="remark" id="remark">Enter marks to see the result react in real time.</div>
+    </div>
+
+    <div class="stats">
+      <div class="card"><span>Total Marks</span><strong id="total">0</strong></div>
+      <div class="card"><span>Percentage</span><strong id="percent">0%</strong></div>
+      <div class="card"><span>Status</span><strong id="status">---</strong></div>
+      <div class="card"><span>Average</span><strong id="avg">0</strong></div>
+    </div>
+
+    <div class="charts">
+      <canvas id="barChart"></canvas>
+      <canvas id="pieChart"></canvas>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>S1</th>
+            <th>S2</th>
+            <th>S3</th>
+            <th>S4</th>
+            <th>S5</th>
+            <th>Total</th>
+            <th>Percentage</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const barCtx = document.getElementById("barChart").getContext("2d");
+    const pieCtx = document.getElementById("pieChart").getContext("2d");
+    let records = [];
+
+    const barChart = new Chart(barCtx, {
+      type: "bar",
+      data: {
+        labels: ["Subject 1", "Subject 2", "Subject 3", "Subject 4", "Subject 5"],
+        datasets: [{
+          label: "Marks",
+          data: [0, 0, 0, 0, 0],
+          backgroundColor: ["#38bdf8", "#60a5fa", "#818cf8", "#a78bfa", "#34d399"]
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: "#e5e7eb" } }
+        },
+        scales: {
+          x: { ticks: { color: "#cbd5e1" }, grid: { color: "#1f2937" } },
+          y: {
+            ticks: { color: "#cbd5e1" },
+            grid: { color: "#1f2937" },
+            beginAtZero: true,
+            max: 100
+          }
+        }
+      }
+    });
+
+    const pieChart = new Chart(pieCtx, {
+      type: "doughnut",
+      data: {
+        labels: ["Passed", "Failed"],
+        datasets: [{
+          data: [0, 0],
+          backgroundColor: ["#22c55e", "#ef4444"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: "#e5e7eb" } }
+        }
+      }
+    });
+
+    function calculate() {
+      const name = document.getElementById("name").value.trim() || "Student";
+      const marks = [
+        toNum("s1"), toNum("s2"), toNum("s3"), toNum("s4"), toNum("s5")
+      ];
+
+      if (marks.some(v => v === null)) {
+        document.getElementById("remark").textContent = "Please enter valid marks between 0 and 100 for all 5 subjects.";
+        return;
+      }
+
+      const total = marks.reduce((a, b) => a + b, 0);
+      const percent = +(total / 5).toFixed(2);
+      const avg = +(total / 5).toFixed(2);
+      const status = percent >= 40 ? "PASS" : "FAIL";
+
+      document.getElementById("total").textContent = total;
+      document.getElementById("percent").textContent = percent + "%";
+      document.getElementById("avg").textContent = avg;
+      document.getElementById("status").textContent = status;
+      document.getElementById("status").className = status === "PASS" ? "pass" : "fail";
+      document.getElementById("remark").textContent = `${name} scored ${percent}% and is ${status}.`;
+
+      barChart.data.datasets[0].data = marks;
+      barChart.update();
+
+      pieChart.data.datasets[0].data = [status === "PASS" ? 1 : 0, status === "FAIL" ? 1 : 0];
+      pieChart.update();
+
+      records.unshift({ name, marks, total, percent, status });
+      renderTable();
+    }
+
+    function toNum(id) {
+      const v = document.getElementById(id).value;
+      if (v === "") return null;
+      const n = Number(v);
+      if (isNaN(n) || n < 0 || n > 100) return null;
+      return n;
+    }
+
+    function renderTable() {
+      const body = document.getElementById("resultBody");
+      body.innerHTML = records.map(r => `
+        <tr>
+          <td>${escapeHTML(r.name)}</td>
+          <td>${r.marks[0]}</td>
+          <td>${r.marks[1]}</td>
+          <td>${r.marks[2]}</td>
+          <td>${r.marks[3]}</td>
+          <td>${r.marks[4]}</td>
+          <td>${r.total}</td>
+          <td>${r.percent}%</td>
+          <td class="${r.status === "PASS" ? "pass" : "fail"}">${r.status}</td>
+        </tr>
+      `).join("");
+    }
+
+    function fillExample() {
+      document.getElementById("name").value = "Mark";
+      document.getElementById("s1").value = 78;
+      document.getElementById("s2").value = 66;
+      document.getElementById("s3").value = 81;
+      document.getElementById("s4").value = 59;
+      document.getElementById("s5").value = 73;
+      calculate();
+    }
+
+    function resetAll() {
+      document.getElementById("name").value = "";
+      ["s1","s2","s3","s4","s5"].forEach(id => document.getElementById(id).value = "");
+      records = [];
+      document.getElementById("total").textContent = "0";
+      document.getElementById("percent").textContent = "0%";
+      document.getElementById("avg").textContent = "0";
+      document.getElementById("status").textContent = "---";
+      document.getElementById("status").className = "";
+      document.getElementById("remark").textContent = "Enter marks to see the result react in real time.";
+      barChart.data.datasets[0].data = [0,0,0,0,0];
+      barChart.update();
+      pieChart.data.datasets[0].data = [0,0];
+      pieChart.update();
+      renderTable();
+    }
+
+    function escapeHTML(str) {
+      return str.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
